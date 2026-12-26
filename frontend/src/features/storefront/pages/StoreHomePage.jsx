@@ -3,33 +3,12 @@ import { getProducts } from '../../products/api/productApi'
 import { getCategories } from '../../categories/api/categoryApi'
 import { getBanners } from '../api/bannerApi'
 import { ProductCard } from '../components/ProductCard'
-import { assetUrl } from '../../../shared/utils/assetUrl'
+import { StoreBanner } from '../components/StoreBanner'
 import { Seo } from '../../../shared/seo/Seo'
 import { seoConfig } from '../../../shared/seo/config'
 
-
-
-
 function isFeaturedProduct(product) {
   return product.is_featured === true || product.is_featured === 1 || product.is_featured === '1'
-}
-
-function formatHeroTitle(categoryNames) {
-  const names = categoryNames.filter(Boolean).slice(0, 3)
-
-  if (names.length === 1) {
-    return names[0] + ' essentials for your daily setup.'
-  }
-
-  if (names.length === 2) {
-    return names[0] + ' and ' + names[1] + ' essentials.'
-  }
-
-  if (names.length >= 3) {
-    return names[0] + ', ' + names[1] + ', and ' + names[2] + ' essentials.'
-  }
-
-  return 'Clean tech essentials for every setup.'
 }
 
 function ProductCardSkeleton() {
@@ -58,41 +37,6 @@ function ProductGridSkeleton({ count = 8 }) {
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {Array.from({ length: count }).map((_, index) => <ProductCardSkeleton key={index} />)}
     </div>
-  )
-}
-
-function BannerPlaceholder({ compact = false }) {
-  return (
-    <div className={(compact ? 'h-64' : 'absolute inset-0 h-full w-full') + ' overflow-hidden bg-slate-100'}>
-      <div className="h-full w-full bg-[linear-gradient(135deg,#f8fafc_0%,#e2e8f0_45%,#ccfbf1_100%)]" />
-      <div className="absolute inset-0 opacity-70">
-        <div className="absolute left-[8%] top-[18%] h-24 w-40 rounded-md bg-white/70" />
-        <div className="absolute bottom-[16%] right-[12%] h-28 w-52 rounded-md bg-teal-900/10" />
-        <div className="absolute right-[28%] top-[28%] h-16 w-32 rounded-md bg-white/50" />
-      </div>
-    </div>
-  )
-}
-
-function BannerImage({ alt, className, compact = false, src }) {
-  const [hasImageError, setHasImageError] = useState(false)
-  const imageSrc = assetUrl(src)
-
-  useEffect(() => {
-    setHasImageError(false)
-  }, [imageSrc])
-
-  if (!imageSrc || hasImageError) {
-    return <BannerPlaceholder compact={compact} />
-  }
-
-  return (
-    <img
-      alt={alt}
-      className={className}
-      onError={() => setHasImageError(true)}
-      src={imageSrc}
-    />
   )
 }
 
@@ -142,14 +86,11 @@ export function StoreHomePage() {
     return products.filter(isFeaturedProduct)
   }, [products])
 
-  const featuredProduct = featuredProducts[0]
-  const activeBanner = banners[0] ?? null
   const categoryOptions = useMemo(() => {
     const apiCategoryNames = categories.map((category) => category.name).filter(Boolean)
     const productCategoryNames = products.map((product) => product.category?.name).filter(Boolean)
     return [...new Set(apiCategoryNames.length ? apiCategoryNames : productCategoryNames)]
   }, [categories, products])
-  const heroTitle = activeBanner?.title || formatHeroTitle(categoryOptions)
 
   const filteredProducts = useMemo(() => {
     if (activeCategory === 'All') {
@@ -184,45 +125,11 @@ export function StoreHomePage() {
         }}
         title="Tos Tinh Computers, Phones, and Electronics"
       />
-      <section className="relative overflow-hidden border-b border-teal-900/15 bg-white" id="top">
-        <BannerImage alt="Electronics banner" className="absolute inset-0 h-full w-full object-cover" src={activeBanner?.image} />
-        <div className="absolute inset-0 bg-white/35" />
-        <div className="relative mx-auto grid max-w-7xl gap-8 px-5 py-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-16">
-          <div>
-            <p className="text-sm font-black uppercase tracking-wide text-teal-800">Electronics store</p>
-            <h1 className="mt-3 max-w-3xl text-4xl font-black tracking-tight text-teal-950 md:text-6xl">
-              {heroTitle}
-            </h1>
-            <p className="mt-5 max-w-2xl text-base font-bold leading-7 text-teal-950">
-              {activeBanner?.text ?? 'Shop practical electronics with a focused catalog, clear prices, and dedicated product detail pages.'}
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a className="rounded-md bg-teal-800 px-5 py-3 text-sm font-black text-white hover:bg-teal-900" href="/products">
-                Browse products
-              </a>
-              {featuredProduct ? (
-                <a className="rounded-md border border-teal-800 bg-white/80 px-5 py-3 text-sm font-black text-teal-900 hover:bg-teal-800 hover:text-white" href={'/products/' + featuredProduct.slug}>
-                  View featured
-                </a>
-              ) : null}
-            </div>
-          </div>
-          <div className="relative overflow-hidden rounded-md border border-teal-900/10 bg-white/30">
-            <BannerImage alt="Store banner" className="h-64 w-full object-cover" compact src={activeBanner?.foreground_image ?? activeBanner?.image} />
-          </div>
-        </div>
-      </section>
+      <StoreBanner banners={banners} products={products} isLoading={isLoading} />
 
       <section className="mx-auto max-w-7xl px-5 py-10" id="products">
-        <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
-            <h2 className="text-3xl font-black text-teal-950">Featured products</h2>
-            <p className="mt-2 text-sm font-medium text-teal-900/75">
-              {isLoading ? (
-                <span className="block h-4 w-72 max-w-full skeleton-shimmer rounded" />
-              ) : 'Only products marked as featured are shown here.'}
-            </p>
-          </div>
+        <div className="mb-6 flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
+          <h2 className="text-3xl font-black tracking-tight text-teal-950">Featured products</h2>
           <div className="flex flex-wrap gap-2">
             {['All', ...categoryOptions].map((category) => (
               <button

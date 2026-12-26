@@ -1,0 +1,30 @@
+.store-banner-art {
+  width: min(100vw, 34rem);
+  max-width: none;
+  margin-block: 0.5rem;
+  justify-self: center;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  mask-image:
+    linear-gradient(transparent, black 10%, black 85%, transparent),
+    linear-gradient(to right, transparent, black 10%, black 93%, transparent);
+  mask-composite: intersect;
+}
+
+@media (min-width: 48rem) {
+  .store-banner-art {
+    position: absolute;
+    right: -3%;
+    width: 60%;
+    margin: 0;
+    mask-image:
+      linear-gradient(to right, transparent, black 24%, black 92%, transparent),
+      linear-gradient(transparent, black 8%, black 90%, transparent);
+  }
+}
+
+@media (min-width: 65rem) {
+  .store-banner-art {
+    mask-image: linear-gradient(to right, transparent, black 24%, black 92%, transparent);
+  }
+}
