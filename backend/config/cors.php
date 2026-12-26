@@ -1,8 +1,11 @@
 <?php
 
-$allowedOrigins = array_filter(array_map('trim', explode(',', env(
-    'CORS_ALLOWED_ORIGINS'
-))));
+// The VPS uses a legacy allowlist. The Render image accepts one frontend origin.
+$frontend = rtrim(trim((string) env('FRONTEND_URL')), '/');
+$legacy = env('RENDER') ? '' : (string) env('CORS_ALLOWED_ORIGINS');
+$allowedOrigins = $legacy !== ''
+    ? array_values(array_filter(array_map('trim', explode(',', $legacy))))
+    : (preg_match('~^https?://[a-z0-9.-]+(:[0-9]+)?$~iD', $frontend) ? [$frontend] : []);
 
 return [
     'paths' => ['api/*'],

@@ -1,0 +1,30 @@
+FROM serversideup/php:8.3-fpm-nginx
+
+WORKDIR /var/www/html
+
+# Render terminates TLS. Keep migrations explicit and independent of web startup.
+ENV RENDER=true \
+    APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_CHANNEL=stderr \
+    LOG_LEVEL=warning \
+    DB_CONNECTION=pgsql \
+    DB_SSLMODE=require \
+    QUEUE_CONNECTION=sync \
+    AUTORUN_ENABLED=false \
+    SSL_MODE=off \
+    PHP_UPLOAD_MAX_FILE_SIZE=10M \
+    PHP_POST_MAX_SIZE=12M \
+    NGINX_CLIENT_MAX_BODY_SIZE=12M
+
+COPY --chown=www-data:www-data composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-progress --no-scripts --no-autoloader \
+    && composer check-platform-reqs --no-dev \
+    && php -r 'exit(extension_loaded("pdo_pgsql") && extension_loaded("curl") ? 0 : 1);'
+
+COPY --chown=www-data:www-data . .
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
+    && composer dump-autoload --no-dev --optimize --no-interaction \
+    && php artisan storage:link
+
+EXPOSE 8080

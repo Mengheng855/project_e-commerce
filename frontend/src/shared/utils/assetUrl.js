@@ -1,4 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
+import { API_BASE_URL } from '../api/baseUrl'
+
 const API_ORIGIN = /^https?:\/\//.test(API_BASE_URL)
   ? API_BASE_URL.replace(/\/api\/v\d+\/?$/, '')
   : ''
