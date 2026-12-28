@@ -93,20 +93,21 @@ Create the service. Confirm the assigned `APP_URL`, save corrections and deploy.
 
 ## 5. Email, uploads and integrations
 
-**Email verification is required for new accounts.** Render Free blocks outbound SMTP on 25, 465 and 587. An option to test with the existing Laravel SMTP transport is [Resend over implicit TLS on port 2465](https://resend.com/docs/send-with-smtp). Create a sending key, verify a dedicated sending domain with the provider, then replace the array mailer in Render. This requires no SDK. Delivery and network access depend on the live account.
+**Email verification is required for new accounts.** The demo uses [Laravel's Resend mailer](https://resend.com/laravel) over HTTPS. The PHP SDK is included in Composer. [Render Free restricts common SMTP ports](https://render.com/docs/free).
+
+1. In [Resend Domains](https://resend.com/domains), add the domain used after `@` in the sender address. Enable sending and leave inbound email and tracking disabled.
+2. In Cloudflare, add the exact DKIM and SPF records Resend provides, including the bounce subdomain's MX record. Keep existing website, root MX and DMARC records intact. Wait for Resend to verify sending.
+3. Create a [sending-only API key](https://resend.com/api-keys) scoped to this domain. Save the key only in the Render demo service's environment. Never put it in Vercel, Git, or client code.
+4. Set the following variables together, replacing the placeholders, and deploy the demo branch containing the SDK. Confirm that `FRONTEND_URL` points to the live demo for reset links.
 
 ```dotenv
-MAIL_MAILER=smtp
-MAIL_SCHEME=smtps
-MAIL_HOST=smtp.resend.com
-MAIL_PORT=2465
-MAIL_USERNAME=resend
-MAIL_PASSWORD=<sending-key>
+MAIL_MAILER=resend
+RESEND_API_KEY=<domain-scoped-sending-key>
 MAIL_FROM_ADDRESS=<sender-at-verified-domain>
 MAIL_FROM_NAME=TosTinh
 ```
 
-Register a test account, verify its code and request a reset. Check the link opens your Vercel origin. If using the provider's testing sender, follow its recipient restrictions. Never send codes to application logs. For admin access, promote only your own verified demo account in the **new Neon database** after checking the account identity.
+Accounts created while the array mailer was active can sign in with their existing credentials to receive a fresh code. No second registration is needed. Check verification and password reset with an inbox you control. Confirm the reset link opens your Vercel origin. Never send codes to application logs. For admin access, promote only your own verified demo account in the **new Neon database** after checking the account identity.
 
 **Uploads are temporary.** Product images, banners, logos and avatars explicitly use the local `public` disk. Bundled images return with each build. New files disappear on Render restart, redeploy or sleep, even though Neon retains their URLs. Use external image URLs where supported. Persistent uploads require an additional storage adapter and public URL configuration, for example Cloudflare R2. Changing `FILESYSTEM_DISK` alone does not switch these controllers.
 
