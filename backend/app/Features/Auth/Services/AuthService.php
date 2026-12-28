@@ -7,7 +7,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 class AuthService
@@ -171,7 +170,7 @@ class AuthService
             'expires_at' => now()->addMinutes(10),
         ]);
 
-        Mail::send(
+        AccountMail::send(
             ['html' => 'emails.verify-email-otp', 'text' => 'emails.verify-email-otp-text'],
             ['otp' => $otp],
             function ($message) use ($user) {

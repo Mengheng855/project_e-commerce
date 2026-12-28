@@ -107,6 +107,8 @@ MAIL_FROM_ADDRESS=<sender-at-verified-domain>
 MAIL_FROM_NAME=TosTinh
 ```
 
+The Render app checks the Resend message ID before reporting success. If the mailer is disabled or the provider does not acknowledge a send, the API returns HTTP 503. Check Render logs for `Resend accepted account email` and use the message ID to check delivery in [Resend Emails](https://resend.com/emails). A receipt confirms acceptance only. Keep email addresses, codes and reset links out of logs.
+
 Accounts created while the array mailer was active can sign in with their existing credentials to receive a fresh code. No second registration is needed. Check verification and password reset with an inbox you control. Confirm the reset link opens your Vercel origin. Never send codes to application logs. For admin access, promote only your own verified demo account in the **new Neon database** after checking the account identity.
 
 **Uploads are temporary.** Product images, banners, logos and avatars explicitly use the local `public` disk. Bundled images return with each build. New files disappear on Render restart, redeploy or sleep, even though Neon retains their URLs. Use external image URLs where supported. Persistent uploads require an additional storage adapter and public URL configuration, for example Cloudflare R2. Changing `FILESYSTEM_DISK` alone does not switch these controllers.

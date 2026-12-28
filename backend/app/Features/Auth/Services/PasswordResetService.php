@@ -6,7 +6,6 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -26,7 +25,7 @@ class PasswordResetService
             ]
         );
 
-        Mail::send(
+        AccountMail::send(
             ['html' => 'emails.password-reset-link', 'text' => 'emails.password-reset-link-text'],
             ['resetUrl' => $resetUrl],
             function ($message) use ($user) {

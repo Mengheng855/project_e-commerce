@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Mail\Transport\ResendTransport;
 use Illuminate\Support\Facades\Mail;
 use Resend\Client;
@@ -21,6 +23,8 @@ class ResendMailTest extends TestCase
         config([
             'app.frontend_url' => 'https://demo.example.test',
             'mail.default' => 'resend',
+            'mail.require_resend_receipt' => true,
+            'logging.channels.mail_receipts' => config('logging.channels.null'),
             'mail.from.address' => 'noreply@example.test',
             'services.resend.key' => 'test-only',
         ]);
@@ -62,5 +66,48 @@ class ResendMailTest extends TestCase
         }
         $this->assertStringContainsString('https://demo.example.test/reset-password?', $messages[1]['text']);
         $this->assertStringContainsString('https://demo.example.test/reset-password?', $messages[1]['html']);
+    }
+
+    public function test_render_rejects_the_in_memory_mailer_instead_of_reporting_success(): void
+    {
+        config(['mail.require_resend_receipt' => true, 'mail.default' => 'array']);
+
+        $this->postJson('/api/v1/auth/register', [
+            'username' => 'pending_customer',
+            'email' => 'pending@example.test',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertStatus(503)->assertJsonMissingPath('data.requires_email_verification');
+    }
+
+    public function test_render_requires_a_provider_receipt_on_resend(): void
+    {
+        config([
+            'mail.require_resend_receipt' => true,
+            'mail.default' => 'resend',
+            'services.resend.key' => 'test-only',
+        ]);
+        Mail::mailer()->setSymfonyTransport(new ArrayTransport);
+        $user = User::factory()->unverified()->create();
+
+        $this->postJson('/api/v1/auth/email-verification/resend', ['email' => $user->email])
+            ->assertStatus(503)->assertJsonPath('message', 'Email could not be sent. Please try again in a few minutes.');
+    }
+
+    public function test_render_reports_an_unavailable_transport_without_exposing_the_error(): void
+    {
+        config([
+            'mail.require_resend_receipt' => true,
+            'mail.default' => 'resend',
+            'services.resend.key' => 'test-only',
+        ]);
+        $http = $this->createMock(Transporter::class);
+        $http->expects($this->once())->method('request')
+            ->willThrowException(new \RuntimeException('Private error details'));
+        Mail::mailer()->setSymfonyTransport(new ResendTransport(new Client($http)));
+        $user = User::factory()->unverified()->create();
+
+        $this->postJson('/api/v1/auth/email-verification/resend', ['email' => $user->email])
+            ->assertStatus(503)->assertDontSee('Private error details');
     }
 }

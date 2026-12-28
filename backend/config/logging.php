@@ -94,6 +94,13 @@ return [
             'processors' => [PsrLogMessageProcessor::class],
         ],
 
+        'mail_receipts' => [
+            'driver' => 'monolog',
+            'level' => 'info',
+            'handler' => StreamHandler::class,
+            'handler_with' => ['stream' => 'php://stderr'],
+        ],
+
         'stderr' => [
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),

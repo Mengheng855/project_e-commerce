@@ -15,6 +15,7 @@ return [
     */
 
     'default' => env('MAIL_MAILER', 'log'),
+    'require_resend_receipt' => env('RENDER', false),
 
     /*
     |--------------------------------------------------------------------------
